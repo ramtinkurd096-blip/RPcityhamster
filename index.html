@@ -119,11 +119,11 @@ club:()=>`${hero('👑',t('club'),X('کانال‌های ثبت‌شده را ب
 up:()=>`${hero('⚡',X('ارتقا','Upgrade'),X('هر ضربه سکه بیشتری بده','Earn more per tap'))}${bal()}<div class="c"><b>${X('سکه هر ضربه','Coins per tap')}</b><div class="code">${fmt(tapv())}</div><p>${X('سطح بعدی','Next level')}: +${fmt(tapv()+1)}<br>${X('قیمت','Price')}: ${fmt(cost())} 🪙</p><button class="gold" id="ub">⚡ ${X('ارتقا بده','Upgrade')}</button></div>`,
 set:()=>`${hero('⚙️',t('set'),who())}<div class="c">${inp('nu','nu')}${inp('old','old','password')}${inp('np','np','password')}<button id="sv">${t('save')}</button></div><div class="c"><button id="snd">${me().snd?'🔊':'🔇'} ${t('snd')}: ${t(me().snd?'on':'off')}</button><button id="lg">🌐 ${t('lang')}</button><button class="gold" id="out">${t('out')}</button></div>`};
 const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-let busy=false;
+let busy=false;const nm=x=>x.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');
 async function gifts(code){if(busy||!me())return;busy=true;try{
 const r=await fetch('gifts.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const g=await r.json(),h=code?await sha(code.trim().toUpperCase()):'',u=me();if(!u)return;u.got=u.got||[];const old=JSON.stringify(CH);CH=g.channels||[];if(view=='club'&&old!=JSON.stringify(CH))render();let add=0;
 for(const x of g.grants||[])if(x.to==u.code&&!u.got.includes(x.id)){u.got.push(x.id);add+=x.coins}
-if(code){const c=(g.codes||[]).find(x=>x.h==h);if(!c)say(X('کد معتبر نیست یا باطل شده','Invalid or cancelled code'));else if(u.got.includes(h))say(X('قبلاً استفاده کرده‌ای','Already used'));else{u.got.push(h);add+=c.coins}}
+if(code){const c=(g.codes||[]).find(x=>x.h==h);if(!c)say(X('کد معتبر نیست یا باطل شده','Invalid or cancelled code'));else if(c.u&&c.u!=await sha(nm(D.cur)))say(X('این کد برای حساب دیگری است','This code is for another account'));else if(u.got.includes(h))say(X('قبلاً استفاده کرده‌ای','Already used'));else{u.got.push(h);add+=c.coins}}
 if(add){u.coins+=add;save();if(view=='home'||view=='wal')render();say('🎁 +'+fmt(add))}
 }catch(e){if(code)say(X('اتصال برقرار نشد','Could not connect'))}finally{busy=false}}
 function render(){
