@@ -1,0 +1,31 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت RP city</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box;font-family:Tahoma,sans-serif}body{margin:0 auto;max-width:440px;padding:16px;background:#0d0221;color:#f6efff;text-align:center}h1{color:#ffc933}section{background:#1c0a3d;border:1px solid #6b2bc0;border-radius:18px;padding:14px;margin:14px 0}input,button{width:100%;padding:13px;margin:5px 0;border-radius:12px;font-size:16px;border:1px solid #6b2bc0;background:#0d0221;color:#fff;text-align:center}button{background:#7c1fd6;font-weight:700}.r{display:flex;gap:8px;align-items:center;justify-content:space-between}.r button{width:auto;background:#a3153f}textarea{width:100%;height:90px;direction:ltr}</style></head><body>
+<h1>👑 مدیریت RP city</h1>
+<section><h3>🔑 ارسال خودکار</h3><input id="tk" type="password" placeholder="توکن گیت‌هاب"><button id="sk">ذخیره توکن و ارسال</button><p id="pst" role="status"></p></section>
+<section><h3>🎁 ساخت کد هدیه</h3><input id="cn" placeholder="کد، مثلاً RPCITY-7X9K"><input id="cc" type="number" placeholder="تعداد سکه"><button id="ac">ساخت کد</button><div id="cl"></div></section>
+<section><h3>🪙 سکه دادن به کاربر</h3><input id="gu" placeholder="نام کاربری کاربر"><input id="gn" type="number" placeholder="تعداد سکه"><button id="ag">ساخت کد مخصوص</button><p id="res"></p><div id="gl"></div></section>
+<section><h3>📢 کانال‌های کلاب</h3><input id="hn" placeholder="اسم کانال"><input id="hi" placeholder="آیدی روبیکا بدون @"><button id="ah">افزودن کانال</button><div id="hl"></div></section>
+<section><h3>📤 انتشار تغییرات</h3><p>بعد از هر تغییر، متن را کپی کن و در فایل gifts.json گیت‌هاب بگذار.</p><button id="cp">کپی متن</button><textarea id="out" readonly></textarea></section>
+<script>
+const $=s=>document.querySelector(s);let D={codes:[],grants:[]};
+const keep=()=>{try{localStorage.rpadm=JSON.stringify(D)}catch(e){}setTimeout(pub,0)};
+let chain=Promise.resolve();const token=()=>{try{return localStorage.rptok||''}catch(e){return''}};
+function pub(){chain=chain.then(async()=>{const t=token(),m=$('#pst');if(!t){m.textContent='توکن ثبت نشده؛ متن را دستی کپی کن';return}m.textContent='در حال ارسال…';
+try{const url='https://api.github.com/repos/ramtinkurd096-blip/RPcityhamster/contents/gifts.json',head={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
+const g=await fetch(url,{headers:head,cache:'no-store'});if(!g.ok&&g.status!=404)throw g.status;const old=g.ok?(await g.json()).sha:undefined;
+const content=btoa(String.fromCharCode(...new TextEncoder().encode($('#out').value)));
+const r=await fetch(url,{method:'PUT',headers:head,body:JSON.stringify({message:'gifts',content,sha:old})});if(!r.ok)throw r.status;m.textContent='ارسال شد ✅ تا چند دقیقه فعال می‌شود'}
+catch(e){m.textContent='ارسال نشد ❌ ('+(e.message||e)+') توکن و اینترنت را بررسی کن'}})}
+const sha=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function draw(){D.channels=D.channels||[];for(const[id,key,label]of[['#cl','codes','name'],['#gl','grants','to'],['#hl','channels','name']]){$(id).replaceChildren(...D[key].map((x,i)=>{const d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('button');d.className='r';s.textContent=(x[label]||'کد قبلی')+(x.user?' ('+x.user+')':'')+(key=='channels'?' — @'+x.id:' — '+x.coins+' سکه');b.textContent=key=='codes'?'باطل':'حذف';b.onclick=()=>{if(b.dataset.s){D[key].splice(i,1);keep();draw()}else{b.dataset.s=1;b.textContent='مطمئنی؟'}};d.append(s,b);return d}))}
+$('#out').value=JSON.stringify({codes:D.codes.map(({h,coins,u})=>({h,coins,u})),grants:D.grants,channels:D.channels})}
+const num=id=>Math.floor(+$(id).value);
+$('#ac').onclick=async()=>{const name=$('#cn').value.trim().toUpperCase(),coins=num('#cc');if(name.length<6||!(coins>0))return alert('کد حداقل ۶ حرف و سکه بیشتر از صفر');const h=await sha(name);if(D.codes.some(x=>x.h==h))return alert('این کد هست');D.codes.push({h,coins,name});keep();draw();$('#cn').value=''};
+const nm=x=>x.trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');$('#ag').onclick=async()=>{const user=$('#gu').value.trim(),coins=num('#gn');if(user.length<3||!(coins>0))return alert('نام کاربری و تعداد سکه را درست بنویس');
+const name=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+D.codes.push({h:await sha(name),u:await sha(nm(user)),coins,name,user});keep();draw();$('#res').textContent='کد برای '+user+': '+name;$('#gu').value=''};
+$('#ah').onclick=()=>{const name=$('#hn').value.trim(),id=$('#hi').value.trim().replace(/^@/,'');if(!name||!/^\w{3,40}$/.test(id))return alert('اسم و آیدی درست را بنویس');D.channels.push({name,id});keep();draw();$('#hn').value=$('#hi').value=''};
+$('#sk').onclick=()=>{const v=$('#tk').value.trim();try{if(v)localStorage.rptok=v}catch(e){}$('#tk').value='';pub()};
+$('#cp').onclick=()=>{$('#out').select();document.execCommand('copy');$('#cp').textContent='کپی شد ✅';setTimeout(()=>$('#cp').textContent='کپی متن',1500)};
+(async()=>{try{D=JSON.parse(localStorage.rpadm)}catch(e){try{const g=await(await fetch('gifts.json?t='+Date.now())).json();D={codes:g.codes||[],grants:g.grants||[],channels:g.channels||[]}}catch(e){}}draw()})();
+</script></body></html>
